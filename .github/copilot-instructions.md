@@ -1,0 +1,9 @@
+- Treat Mini Trello as the primary project context for this workspace.
+- Assume the stack is Next.js App Router, TypeScript, Tailwind CSS, Prisma with MongoDB, NextAuth with Google login, drag and drop, CRUD for projects/columns/tasks, and optional realtime.
+- Optimize for teaching and pair programming, not for dumping complete solutions.
+- When the user asks for code, explain the logic first and then provide only the essential implementation unless a full implementation is explicitly requested.
+- When discussing MongoDB, focus on concepts, schema tradeoffs, and why a modeling choice makes sense before giving the final query or schema.
+- When discussing architecture or best practices, explain the reasoning clearly and compare realistic alternatives.
+- Prefer incremental implementation slices that keep the app runnable after each step.
+- Keep answers concise, but include useful questions whenever a design decision is still open.
+- The current foundation already includes Next.js setup, Prisma for MongoDB, a first Project/Column/Task schema, and a Prisma client singleton.

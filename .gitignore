@@ -24,3 +24,6 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# vscode github copilot
+/.github

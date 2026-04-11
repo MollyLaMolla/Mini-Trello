@@ -189,3 +189,48 @@ export function FilterIcon({ className }: IconProps) {
     </IconBase>
   );
 }
+
+export function CloseIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M6 6l12 12" />
+      <path d="M18 6l-12 12" />
+    </IconBase>
+  );
+}
+
+export function PencilIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-4-4L4 16v4z" />
+      <path d="M13.5 6.5l4 4" />
+    </IconBase>
+  );
+}
+
+export function LoaderIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M21 12a9 9 0 1 1-4.2-7.5" />
+    </IconBase>
+  );
+}
+
+export function ArchiveIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M4 7h16" />
+      <path d="M6 7l1 11h10l1-11" />
+      <path d="M9 11h6" />
+      <path d="M12 11v5" />
+    </IconBase>
+  );
+}
+
+export function ChevronDownIcon({ className }: IconProps) {
+  return (
+    <IconBase className={className}>
+      <path d="M6 9l6 6 6-6" />
+    </IconBase>
+  );
+}

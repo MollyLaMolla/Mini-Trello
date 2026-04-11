@@ -17,12 +17,15 @@ export default async function Home() {
   const currentUser = await getCurrentUser(session);
   const projects = currentUser
     ? await db.project.findMany({
-        where: { ownerId: currentUser.id },
+        where: {
+          OR: [{ ownerId: currentUser.id }, { memberships: { some: { userId: currentUser.id } } }],
+        },
         orderBy: { updatedAt: "desc" },
         select: {
           id: true,
           name: true,
           slug: true,
+          ownerId: true,
           createdAt: true,
           updatedAt: true,
         },
@@ -149,13 +152,13 @@ export default async function Home() {
         <section className="rounded-3xl border border-stone-800 bg-stone-900/65 p-6 shadow-[0_24px_90px_-54px_rgba(251,191,36,0.45)]">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-sm uppercase tracking-[0.24em] text-stone-400">Owned Projects</p>
+              <p className="text-sm uppercase tracking-[0.24em] text-stone-400">Projects</p>
               <h2 className="mt-1 text-2xl font-semibold text-stone-100">
                 {currentUser ? `${projects.length} project${projects.length === 1 ? "" : "s"}` : "Sign in to load projects"}
               </h2>
             </div>
             {currentUser ? (
-              <p className="text-sm text-stone-400">Every query here is filtered by ownerId.</p>
+              <p className="text-sm text-stone-400">You can open both boards you own and boards shared with you.</p>
             ) : null}
           </div>
 
@@ -170,6 +173,9 @@ export default async function Home() {
                   >
                     <p className="text-xs uppercase tracking-[0.24em] text-stone-500">{project.slug}</p>
                     <h3 className="mt-3 text-xl font-semibold text-stone-100">{project.name}</h3>
+                    <p className="mt-3 text-xs uppercase tracking-[0.2em] text-stone-500">
+                      {project.ownerId === currentUser.id ? "Owned by you" : "Shared with you"}
+                    </p>
                     <p className="mt-4 text-sm text-stone-400">
                       Updated {project.updatedAt.toLocaleDateString("en-GB")}
                     </p>
@@ -179,7 +185,7 @@ export default async function Home() {
               </div>
             ) : (
               <p className="mt-6 rounded-2xl border border-dashed border-stone-700 px-4 py-6 text-sm text-stone-400">
-                No projects yet. Create one above to see the first owner-scoped document appear in MongoDB.
+                No projects yet. Create one above or wait for a teammate to add you to a board.
               </p>
             )
           ) : (

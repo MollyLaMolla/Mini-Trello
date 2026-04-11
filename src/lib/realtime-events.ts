@@ -1,0 +1,51 @@
+export type ProjectRealtimeEvent = {
+  projectSlug: string;
+  type: "board.updated";
+  triggeredAt: string;
+};
+
+export type ProjectPresenceMember = {
+  userId: string;
+  name: string | null;
+  email: string;
+  image: string | null;
+  connectionCount: number;
+};
+
+export type ProjectPresenceState = {
+  projectSlug: string;
+  members: ProjectPresenceMember[];
+};
+
+function getRealtimeServerUrl() {
+  const configuredUrl = process.env.REALTIME_SERVER_URL?.trim();
+
+  if (configuredUrl) {
+    return configuredUrl.replace(/\/$/, "");
+  }
+
+  const port = process.env.REALTIME_PORT?.trim() || "3002";
+  return `http://127.0.0.1:${port}`;
+}
+
+export async function emitProjectRealtimeEvent(event: ProjectRealtimeEvent) {
+  const internalSecret = process.env.REALTIME_INTERNAL_SECRET || process.env.AUTH_SECRET || "mini-trello-dev-secret";
+
+  try {
+    const response = await fetch(`${getRealtimeServerUrl()}/emit`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${internalSecret}`,
+      },
+      body: JSON.stringify(event),
+      cache: "no-store",
+    });
+
+    if (!response.ok && process.env.NODE_ENV !== "production") {
+      console.warn(`[mini-trello] Realtime emit failed with status ${response.status}.`);
+    }
+  } catch {
+    // Realtime is optional for this learning project; failed emits should not break mutations.
+  }
+}

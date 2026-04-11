@@ -140,14 +140,14 @@ export function ColumnDetailsDialog({ open, onClose, projectSlug, column }: Colu
                   <SaveIcon className="h-4 w-4" />
                 </SubmitButton>
 
-                <button
-                  type="submit"
+                <SubmitButton
                   formAction={handleDeleteColumn}
-                  className="inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full border border-red-500/35 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-red-200 transition hover:bg-red-500/10"
+                  idleLabel="Delete lane"
+                  pendingLabel="Deleting..."
+                  className="h-10 min-w-0 flex-1 rounded-full border border-red-500/35 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-red-200 transition hover:bg-red-500/10 disabled:opacity-70"
                 >
                   <TrashIcon className="h-4 w-4" />
-                  <span>Delete lane</span>
-                </button>
+                </SubmitButton>
               </div>
             </form>
 

@@ -35,6 +35,12 @@ export async function createProject(formData: FormData) {
       name: projectName,
       slug,
       ownerId: currentUser.id,
+      memberships: {
+        create: {
+          userId: currentUser.id,
+          role: "owner",
+        },
+      },
     },
     select: {
       id: true,

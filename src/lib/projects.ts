@@ -2,6 +2,10 @@ import { db } from "@/lib/db";
 
 export const defaultColumns = ["To do", "In progress", "Done"] as const;
 
+const activeTaskFilter = {
+  OR: [{ archivedAt: null }, { archivedAt: { isSet: false as const } }],
+};
+
 export function slugifyProjectName(value: string) {
   return value
     .trim()
@@ -20,23 +24,94 @@ export async function touchProject(projectId: string) {
 
 export async function getOwnedProject(slug: string, ownerId: string) {
   return db.project.findFirst({
-    where: { slug, ownerId },
+    where: {
+      slug,
+      OR: [{ ownerId }, { memberships: { some: { userId: ownerId } } }],
+    },
     select: {
       id: true,
       slug: true,
+      ownerId: true,
     },
   });
 }
 
 export async function getOwnedProjectBoard(slug: string, ownerId: string) {
   return db.project.findFirst({
-    where: { slug, ownerId },
+    where: {
+      slug,
+      OR: [{ ownerId }, { memberships: { some: { userId: ownerId } } }],
+    },
     select: {
       id: true,
       name: true,
       slug: true,
+      ownerId: true,
+      owner: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          image: true,
+        },
+      },
       createdAt: true,
       updatedAt: true,
+      memberships: {
+        orderBy: [{ role: "asc" }, { createdAt: "asc" }],
+        select: {
+          role: true,
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+        },
+      },
+      savedViews: {
+        where: { userId: ownerId },
+        orderBy: { updatedAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          searchQuery: true,
+          labelFilter: true,
+          assigneeFilter: true,
+          dueDateFilter: true,
+        },
+      },
+      activityEntries: {
+        where: {
+          task: {
+            is: {
+              ...activeTaskFilter,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 18,
+        select: {
+          id: true,
+          actorName: true,
+          type: true,
+          message: true,
+          createdAt: true,
+          task: {
+            select: {
+              id: true,
+              title: true,
+              column: {
+                select: {
+                  name: true,
+                },
+              },
+            },
+          },
+        },
+      },
       columns: {
         orderBy: { order: "asc" },
         select: {
@@ -44,6 +119,7 @@ export async function getOwnedProjectBoard(slug: string, ownerId: string) {
           name: true,
           order: true,
           tasks: {
+            where: activeTaskFilter,
             orderBy: { order: "asc" },
             select: {
               id: true,
@@ -85,9 +161,61 @@ export async function getOwnedProjectBoard(slug: string, ownerId: string) {
                   },
                 },
               },
+              activityEntries: {
+                orderBy: { createdAt: "desc" },
+                take: 12,
+                select: {
+                  id: true,
+                  actorName: true,
+                  type: true,
+                  message: true,
+                  createdAt: true,
+                },
+              },
               order: true,
               createdAt: true,
               updatedAt: true,
+            },
+          },
+        },
+      },
+      tasks: {
+        where: {
+          archivedAt: {
+            not: null,
+          },
+        },
+        orderBy: [{ archivedAt: "desc" }, { updatedAt: "desc" }],
+        select: {
+          id: true,
+          title: true,
+          description: true,
+          label: true,
+          dueDate: true,
+          archivedAt: true,
+          assignee: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+          checklistItems: {
+            select: {
+              id: true,
+              completed: true,
+            },
+          },
+          comments: {
+            select: {
+              id: true,
+            },
+          },
+          column: {
+            select: {
+              id: true,
+              name: true,
             },
           },
         },

@@ -25,6 +25,15 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   }
 
   const totalTasks = project.columns.reduce((count, column) => count + column.tasks.length, 0);
+  const boardMembers = [
+    { ...project.owner, role: "owner" as const },
+    ...project.memberships
+      .filter((membership) => membership.user.id !== project.owner.id)
+      .map((membership) => ({
+        ...membership.user,
+        role: membership.role,
+      })),
+  ];
 
   return (
     <WorkspaceShell
@@ -32,6 +41,22 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       projectName={project.name}
       totalTasks={totalTasks}
       columns={project.columns}
+      members={boardMembers}
+      savedViews={project.savedViews}
+      projectActivity={project.activityEntries}
+      archivedTasks={project.tasks.map((task) => ({
+        id: task.id,
+        title: task.title,
+        description: task.description,
+        label: task.label,
+        dueDate: task.dueDate,
+        archivedAt: task.archivedAt as Date,
+        assignee: task.assignee,
+        checklistItemsCount: task.checklistItems.length,
+        checklistCompletedCount: task.checklistItems.filter((item) => item.completed).length,
+        commentsCount: task.comments.length,
+        column: task.column,
+      }))}
       currentUser={currentUser}
     />
   );

@@ -21,6 +21,7 @@ import { SortableContext, horizontalListSortingStrategy } from "@dnd-kit/sortabl
 import { moveColumnByDnD, moveTaskByDnD } from "../actions";
 import { ColumnCard } from "./column-card";
 import { ColumnDragOverlay } from "./column-drag-overlay";
+import { markLocalRealtimeMutation } from "./local-realtime-mutation";
 import { TaskDragOverlay } from "./task-drag-overlay";
 import type { BoardColumn, BoardDensity, BoardMember } from "./types";
 
@@ -29,6 +30,7 @@ type BoardDndProps = {
   columns: BoardColumn[];
   density: BoardDensity;
   currentUser: BoardMember;
+  members: BoardMember[];
   dragEnabled: boolean;
 };
 
@@ -255,7 +257,7 @@ function isInteractiveTarget(target: EventTarget | null) {
     : false;
 }
 
-export function BoardDnd({ projectSlug, columns, density, currentUser, dragEnabled }: BoardDndProps) {
+export function BoardDnd({ projectSlug, columns, density, currentUser, members, dragEnabled }: BoardDndProps) {
   const router = useRouter();
   const boardScrollRef = useRef<HTMLDivElement | null>(null);
   const boardContentRef = useRef<HTMLElement | null>(null);
@@ -500,6 +502,7 @@ export function BoardDnd({ projectSlug, columns, density, currentUser, dragEnabl
 
     startTransition(async () => {
       try {
+        markLocalRealtimeMutation();
         await persistTaskDnD(movedTask.id, targetColumn.id, previousTaskId, nextTaskId);
       } finally {
         pointerPositionRef.current = null;
@@ -549,6 +552,7 @@ export function BoardDnd({ projectSlug, columns, density, currentUser, dragEnabl
 
     startTransition(async () => {
       try {
+        markLocalRealtimeMutation();
         await persistColumnDnD(movedColumn.id, previousColumnId, nextColumnId);
       } finally {
         pointerPositionRef.current = null;
@@ -756,6 +760,7 @@ export function BoardDnd({ projectSlug, columns, density, currentUser, dragEnabl
                     dropIndicatorIndex={taskDropTarget?.columnId === column.id ? taskDropTarget.insertionIndex : null}
                     density={density}
                     currentUser={currentUser}
+                    members={members}
                     dragEnabled={dragEnabled}
                   />
                   {activeDrag?.type === "column" ? (

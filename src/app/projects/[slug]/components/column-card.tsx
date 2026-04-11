@@ -18,6 +18,7 @@ type ColumnCardProps = {
   dropIndicatorIndex: number | null;
   density: BoardDensity;
   currentUser: BoardMember;
+  members: BoardMember[];
   dragEnabled: boolean;
 };
 
@@ -79,6 +80,7 @@ export function ColumnCard({
   dropIndicatorIndex,
   density,
   currentUser,
+  members,
   dragEnabled,
 }: ColumnCardProps) {
   const densityStyle = densityStyles[density];
@@ -113,10 +115,10 @@ export function ColumnCard({
         className={`group flex shrink-0 flex-col rounded-3xl border transition-[opacity,box-shadow,border-color,background-color] ${densityStyle.shellMinHeight} ${densityStyle.shellWidth} ${densityStyle.shellPadding} ${
           isDragging
             ? "border-amber-300/30 bg-zinc-800/70 opacity-70 shadow-[0_18px_48px_-30px_rgba(251,191,36,0.4)]"
-            : "border-zinc-700/80 bg-zinc-800/88 shadow-[0_20px_40px_-34px_rgba(0,0,0,0.95)] hover:border-zinc-500"
+            : "border-zinc-700/80 bg-linear-to-b from-zinc-800/96 to-zinc-900/94 shadow-[0_20px_40px_-34px_rgba(0,0,0,0.95)] hover:border-zinc-500"
         }`}
       >
-        <div className="relative border-b border-zinc-700/80 pb-2.5">
+        <div className="relative border-b border-zinc-700/80 pb-3">
           {dragEnabled ? (
             <button
               ref={setActivatorNodeRef}
@@ -124,27 +126,27 @@ export function ColumnCard({
               aria-label={`Drag lane ${column.name}`}
               {...attributes}
               {...listeners}
-              className="absolute right-0 top-0 z-10 inline-flex h-8 w-8 cursor-grab items-center justify-center rounded-full border border-zinc-600/80 bg-zinc-900/70 text-stone-400 opacity-0 transition hover:border-zinc-400 hover:text-stone-100 focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing"
+              className="absolute right-0 top-0 z-10 inline-flex h-9 w-9 cursor-grab items-center justify-center rounded-full border border-zinc-600/80 bg-zinc-900/80 text-stone-400 opacity-65 transition hover:border-zinc-400 hover:text-stone-100 focus-visible:opacity-100 group-hover:opacity-100 active:cursor-grabbing"
             >
               <DragIcon className="h-3.5 w-3.5" />
             </button>
           ) : null}
 
           <button type="button" onClick={() => setIsDetailsOpen(true)} className={`block w-full text-left ${dragEnabled ? "pr-10" : ""}`}>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
               <p className="text-[9px] uppercase tracking-[0.22em] text-stone-500">Column {columnIndex + 1}</p>
-              <p className="rounded-full border border-zinc-600/80 bg-zinc-900/50 px-2 py-0.5 text-[9px] text-stone-300">
+              <p className="inline-flex h-6 items-center rounded-full border border-zinc-600/80 bg-zinc-900/70 px-2.5 text-[9px] uppercase tracking-[0.14em] text-stone-300">
                 {column.tasks.length} task{column.tasks.length === 1 ? "" : "s"}
               </p>
             </div>
 
-            <h2 title={column.name} className="mt-2 truncate text-sm font-semibold text-stone-100">
+            <h2 title={column.name} className="mt-3 truncate text-[15px] font-semibold text-stone-100">
               {column.name}
             </h2>
 
-            <div className="mt-3 flex items-center justify-between border-t border-zinc-800/80 pt-3 text-[10px] uppercase tracking-[0.2em] text-stone-500 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+            <div className="mt-3 flex items-center justify-between border-t border-zinc-800/80 pt-3 text-[10px] uppercase tracking-[0.18em] text-stone-500">
               <span>Lane details</span>
-              <span className="inline-flex items-center gap-1 text-stone-400">
+              <span className="inline-flex items-center gap-1 text-stone-400 transition group-hover:text-stone-200">
                 <PanelIcon className="h-3.5 w-3.5" />
                 <span>Open</span>
               </span>
@@ -156,7 +158,7 @@ export function ColumnCard({
           <div
             ref={setNodeRef}
             data-column-dropzone-id={column.id}
-            className={`mt-2.5 flex flex-1 flex-col rounded-[20px] transition ${densityStyle.dropzoneGap} ${densityStyle.dropzonePadding} ${isOver ? "bg-zinc-900/78 ring-1 ring-amber-300/18" : "bg-zinc-900/28"}`}
+            className={`mt-3 flex flex-1 flex-col rounded-[22px] border border-zinc-800/70 transition ${densityStyle.dropzoneGap} ${densityStyle.dropzonePadding} ${isOver ? "bg-zinc-900/90 ring-1 ring-amber-300/18" : "bg-zinc-950/38"}`}
           >
           {column.tasks.length > 0 ? (
             column.tasks.map((task, taskIndex) => (
@@ -172,6 +174,7 @@ export function ColumnCard({
                   sortableId={taskIds[taskIndex]}
                   density={density}
                   currentUser={currentUser}
+                  members={members}
                   dragEnabled={dragEnabled}
                 />
               </Fragment>
@@ -192,11 +195,11 @@ export function ColumnCard({
           </div>
         </SortableContext>
 
-        <div className="mt-2.5 border-t border-zinc-700/80 pt-2.5 opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+        <div className="mt-3 border-t border-zinc-700/80 pt-3">
           <button
             type="button"
             onClick={() => setIsDetailsOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900/70 px-3 py-1.5 text-[9px] uppercase tracking-[0.18em] text-stone-300 transition hover:border-zinc-500 hover:text-stone-100"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900/80 px-3.5 text-[10px] uppercase tracking-[0.16em] text-stone-300 transition hover:border-zinc-500 hover:text-stone-100"
           >
             <PanelIcon className="h-3.5 w-3.5" />
             <span>Manage lane</span>

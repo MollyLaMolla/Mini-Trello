@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
+    "dev": "concurrently -k -n next,realtime -c yellow,cyan \"node scripts/next-dev.cjs\" \"node scripts/realtime-server.cjs\"",
     "build": "next build",
-    "start": "next start",
+    "start": "concurrently -k -n next,realtime -c yellow,cyan \"next start\" \"node scripts/realtime-server.cjs\"",
     "lint": "eslint"
   },
   "dependencies": {
@@ -15,11 +15,14 @@
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@prisma/client": "^6.6.0",
+    "concurrently": "^9.2.1",
     "mongodb": "^7.1.1",
     "next": "16.2.2",
     "next-auth": "^5.0.0-beta.30",
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "socket.io": "^4.8.3",
+    "socket.io-client": "^4.8.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.4",

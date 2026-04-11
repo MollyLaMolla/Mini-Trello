@@ -8,18 +8,25 @@ datasource db {
 }
 
 model User {
-  id            String        @id @default(auto()) @map("_id") @db.ObjectId
-  name          String?
-  email         String        @unique
+  id                 String              @id @default(auto()) @map("_id") @db.ObjectId
+  name               String?
+  email              String              @unique
   emailVerified DateTime?
-  image         String?
-  accounts      Account[]
-  sessions      Session[]
-  projects      Project[]
-  assignedTasks Task[]        @relation("TaskAssignee")
-  taskComments  TaskComment[]
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  image              String?
+  accounts           Account[]
+  sessions           Session[]
+  projects           Project[]
+  projectMemberships ProjectMembership[]
+  savedViews         SavedView[]
+  assignedTasks      Task[]              @relation("TaskAssignee")
+  taskComments       TaskComment[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+}
+
+enum ProjectMemberRole {
+  owner
+  member
 }
 
 model Account {
@@ -61,17 +68,34 @@ model VerificationToken {
 }
 
 model Project {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  name      String
-  slug      String   @unique
-  ownerId   String   @db.ObjectId
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  columns   Column[]
-  tasks     Task[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id             String              @id @default(auto()) @map("_id") @db.ObjectId
+  name           String
+  slug           String              @unique
+  ownerId        String              @db.ObjectId
+  owner          User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  memberships    ProjectMembership[]
+  savedViews     SavedView[]
+  columns        Column[]
+  tasks          Task[]
+  activityEntries TaskActivity[]
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 
   @@index([ownerId])
+}
+
+model ProjectMembership {
+  id        String            @id @default(auto()) @map("_id") @db.ObjectId
+  projectId String            @db.ObjectId
+  userId    String            @db.ObjectId
+  role      ProjectMemberRole @default(member)
+  project   Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([projectId, userId])
+  @@index([userId])
 }
 
 model Column {
@@ -88,25 +112,45 @@ model Column {
 }
 
 model Task {
-  id             String          @id @default(auto()) @map("_id") @db.ObjectId
-  title          String
-  description    String?
-  label          String?
-  dueDate        DateTime?
-  order          Int
-  projectId      String          @db.ObjectId
-  columnId       String          @db.ObjectId
-  assigneeId     String?         @db.ObjectId
-  project        Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  column         Column          @relation(fields: [columnId], references: [id], onDelete: Cascade)
-  assignee       User?           @relation("TaskAssignee", fields: [assigneeId], references: [id])
-  checklistItems ChecklistItem[]
-  comments       TaskComment[]
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id              String          @id @default(auto()) @map("_id") @db.ObjectId
+  title           String
+  description     String?
+  label           String?
+  dueDate         DateTime?
+  archivedAt      DateTime?
+  order           Int
+  projectId       String          @db.ObjectId
+  columnId        String          @db.ObjectId
+  assigneeId      String?         @db.ObjectId
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  column          Column          @relation(fields: [columnId], references: [id], onDelete: Cascade)
+  assignee        User?           @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  checklistItems  ChecklistItem[]
+  comments        TaskComment[]
+  activityEntries TaskActivity[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@index([projectId, columnId, order])
+  @@index([projectId, archivedAt])
   @@index([assigneeId])
+}
+
+model TaskActivity {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  projectId String   @db.ObjectId
+  taskId    String   @db.ObjectId
+  actorId   String?  @db.ObjectId
+  actorName String
+  type      String
+  message   String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([projectId, createdAt])
+  @@index([taskId, createdAt])
+  @@index([actorId])
 }
 
 model ChecklistItem {
@@ -134,4 +178,22 @@ model TaskComment {
 
   @@index([taskId, createdAt])
   @@index([authorId])
+}
+
+model SavedView {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  projectId      String   @db.ObjectId
+  userId         String   @db.ObjectId
+  name           String
+  searchQuery    String?
+  labelFilter    String?
+  assigneeFilter String?
+  dueDateFilter  String?
+  project        Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([projectId, userId, name])
+  @@index([projectId, userId, updatedAt])
 }

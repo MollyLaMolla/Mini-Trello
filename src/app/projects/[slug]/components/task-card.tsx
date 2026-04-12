@@ -192,7 +192,7 @@ export function TaskCard({
                   )}
                 </div>
 
-                {taskLabel || formattedDueDate || task.assignee || task.checklistItems.length > 0 || task.comments.length > 0 ? (
+                {taskLabel || hasValidDueDate || task.assignee || task.checklistItems.length > 0 || task.comments.length > 0 ? (
                   <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[10px] text-stone-400">
                     {taskLabel ? (
                       <span className={`inline-flex h-6 items-center gap-1 rounded-full border px-2 ${taskLabel.badgeClassName}`}>

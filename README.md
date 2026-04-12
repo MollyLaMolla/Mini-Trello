@@ -1,49 +1,168 @@
-# Mini Trello
+# 📋 Mini Trello
 
-Mini Trello is a learning-focused full-stack app built with Next.js App Router, TypeScript, Tailwind CSS, Prisma, and MongoDB.
+A polished Trello-inspired workspace manager built with Next.js, TypeScript, Tailwind CSS, Prisma, MongoDB Atlas, Auth.js, and lightweight realtime sync.
 
-## Current foundation
+---
 
-- Next.js 16 with App Router and TypeScript
-- Tailwind CSS v4 configured through the app globals
-- Prisma configured for MongoDB
-- Auth.js with Prisma Adapter wired for Google login
-- Domain schema for users, auth records, projects, columns, and tasks
-- Prisma client singleton ready for server-side usage
-- Lightweight Socket.IO event channel for board live updates
+## 🧠 Overview
 
-## Project goal
+Mini Trello is a full-stack productivity app focused on collaborative boards, clean UI, and a practical modern web stack.
 
-This project exists to practice Next.js and TypeScript while learning how to model data well in MongoDB.
+It includes authentication with Google, personal and shared boards, drag-and-drop task management, card details, activity history, invites, archive flows, and live board refresh through a separate realtime service.
 
-## Current files to know first
+The project is designed as a real product-style build rather than a static demo, with production deployment split between **Vercel** for the web app and **Render** for the realtime Socket.IO server.
 
-- `src/app/page.tsx` for the initial app shell
-- `src/auth.ts` for Auth.js configuration
-- `prisma/schema.prisma` for the first MongoDB-oriented data model
-- `src/lib/db.ts` for Prisma client reuse
-- `.env.example` for the MongoDB connection string shape
+---
 
-## Next implementation steps
+## 📸 Preview
 
-1. Configure Google OAuth credentials and a real MongoDB connection.
-2. Complete the first login and inspect the users, accounts, and sessions collections.
-3. Choose whether task ordering should be integer-based or gap-based.
-4. Build the first board page and wire it to Prisma reads.
+![Mini Trello Screenshot](./public/mini-trello-rouge.vercel.app_.png)
 
-## Run locally
+---
+
+## 🔥 Features
+
+- 🧭 **Dedicated product shell** with homepage, projects dashboard, settings, and profile
+- 🔐 **Google authentication** powered by Auth.js and Prisma Adapter
+- 🗂️ **Board management** with owned and shared workspaces
+- 🧱 **Column and task CRUD** with drag-and-drop interactions
+- 📝 **Task details** with description, comments, checklist, label, assignee, due date, and archive support
+- 🕘 **Project activity feed** trimmed to recent, useful events
+- 👥 **Project invites** with accept / decline flow and member management
+- 📦 **Archived task dialog** with filtering and recovery actions
+- ⚡ **Realtime board sync** with Socket.IO for presence and refresh events
+- 📱 **Responsive interface** with a compact left-side navigation shell
+
+---
+
+## 🎯 Product Highlights
+
+- **Home** works as a real product entry point, not just a setup screen
+- **Projects** separates owned and shared boards for faster navigation
+- **Settings** acts as the access and invite inbox surface
+- **Profile** summarizes account identity, board access, and recent work
+- **Workspace board** stays focused on speed, density, and day-to-day task flow
+
+---
+
+## 🛠️ Tech Stack
+
+**Frontend:**
+- Next.js 16 App Router
+- React 19
+- TypeScript
+- Tailwind CSS v4
+
+**Auth & Data:**
+- Auth.js / NextAuth
+- Prisma
+- MongoDB Atlas
+
+**Realtime & Interaction:**
+- Socket.IO
+- dnd-kit
+
+**Deployment:**
+- Vercel for the main app
+- Render for the realtime server
+
+---
+
+## 🧩 Main Capabilities
+
+- Create boards and default lanes quickly
+- Organize tasks across columns with drag and drop
+- Open full task details without leaving the board flow
+- Invite collaborators by email
+- Accept project invites from a dedicated inbox
+- Track presence and recent updates in shared boards
+- Keep archived work accessible without cluttering active lanes
+
+---
+
+## 🚀 Local Development
 
 ```bash
+# install dependencies
 npm install
+
+# generate Prisma client if needed
+npm run postinstall
+
+# start Next.js + realtime server
 npm run dev
 ```
 
-`npm run dev` now starts both Next.js and the lightweight realtime event server.
+`npm run dev` starts both the main Next.js app and the local Socket.IO realtime server.
 
-## Notes
+---
 
-- `DATABASE_URL` is required before running Prisma against a real MongoDB instance.
-- `AUTH_SECRET`, `AUTH_GOOGLE_ID`, and `AUTH_GOOGLE_SECRET` are required before Google login will work.
-- `REALTIME_INTERNAL_SECRET` and `NEXT_PUBLIC_REALTIME_URL` control the local Socket.IO sync channel.
-- `prisma db push` has not been executed yet because no real database connection was configured.
-- With the current setup, a successful Google login should create or reuse a document in `users`, link it in `accounts`, and persist an active record in `sessions`.
+## 🔐 Environment Variables
+
+Create a local `.env` file using `.env.example`.
+
+Required values:
+
+- `DATABASE_URL`
+- `AUTH_SECRET`
+- `AUTH_GOOGLE_ID`
+- `AUTH_GOOGLE_SECRET`
+- `REALTIME_INTERNAL_SECRET`
+
+Optional / deployment-specific values:
+
+- `REALTIME_PORT`
+- `REALTIME_SERVER_URL`
+- `NEXT_PUBLIC_REALTIME_URL`
+
+---
+
+## 🌍 Deployment
+
+**Web app:** Vercel  
+**Realtime server:** Render  
+**Database:** MongoDB Atlas
+
+Production notes:
+
+- Vercel serves the main app and server actions
+- Render hosts the standalone Socket.IO realtime process
+- Atlas provides the shared MongoDB database
+- Google OAuth must include the production callback URL
+
+---
+
+## 🌐 Live Demo
+
+[Try Mini Trello](https://mini-trello-rouge.vercel.app/)
+
+---
+
+## 📁 Project Structure
+
+- `src/app` — routes, layouts, and UI surfaces
+- `src/app/projects/[slug]` — main board workspace and actions
+- `src/lib` — shared app, database, projects, and realtime helpers
+- `prisma/schema.prisma` — MongoDB data model
+- `scripts/realtime-server.cjs` — standalone realtime Socket.IO server
+- `.env.example` — environment variable template
+
+---
+
+## ✅ Status
+
+Mini Trello is currently in a strong MVP state with:
+
+- authenticated users
+- collaborative boards
+- invite flow
+- archive flow
+- activity tracking
+- live sync infrastructure
+- production deployment
+
+---
+
+## 📄 License
+
+This project is licensed under the ISC License.

@@ -11,8 +11,14 @@ for (const envFileName of [".env", ".env.local"]) {
   }
 }
 
+function normalizeEnvValue(value) {
+  return typeof value === "string" ? value.trim().replace(/^['\"]|['\"]$/g, "") : "";
+}
+
 const realtimePort = Number(process.env.PORT || process.env.REALTIME_PORT || 3002);
-const internalSecret = process.env.REALTIME_INTERNAL_SECRET || process.env.AUTH_SECRET || "mini-trello-dev-secret";
+const internalSecret = normalizeEnvValue(process.env.REALTIME_INTERNAL_SECRET)
+  || normalizeEnvValue(process.env.AUTH_SECRET)
+  || "mini-trello-dev-secret";
 const projectPresence = new Map();
 
 function getRoomName(projectSlug) {

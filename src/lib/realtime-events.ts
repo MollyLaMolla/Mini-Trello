@@ -17,8 +17,12 @@ export type ProjectPresenceState = {
   members: ProjectPresenceMember[];
 };
 
+function normalizeEnvValue(value: string | undefined) {
+  return value?.trim().replace(/^['\"]|['\"]$/g, "") || "";
+}
+
 function getRealtimeServerUrl() {
-  const configuredUrl = process.env.REALTIME_SERVER_URL?.trim();
+  const configuredUrl = normalizeEnvValue(process.env.REALTIME_SERVER_URL);
 
   if (configuredUrl) {
     return configuredUrl.replace(/\/$/, "");
@@ -39,7 +43,9 @@ export async function emitProjectRealtimeEvent(event: ProjectRealtimeEvent) {
     return;
   }
 
-  const internalSecret = process.env.REALTIME_INTERNAL_SECRET || process.env.AUTH_SECRET || "mini-trello-dev-secret";
+  const internalSecret = normalizeEnvValue(process.env.REALTIME_INTERNAL_SECRET)
+    || normalizeEnvValue(process.env.AUTH_SECRET)
+    || "mini-trello-dev-secret";
 
   try {
     const response = await fetch(`${realtimeServerUrl}/emit`, {

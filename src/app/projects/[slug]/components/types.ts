@@ -6,6 +6,12 @@ export type BoardMember = {
   role?: "owner" | "member";
 };
 
+export type BoardProjectInvite = {
+  id: string;
+  email: string;
+  createdAt: string | Date;
+};
+
 export type BoardSavedView = {
   id: string;
   name: string;

@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n next,realtime -c yellow,cyan \"node scripts/next-dev.cjs\" \"node scripts/realtime-server.cjs\"",
+    "postinstall": "prisma generate",
     "build": "next build",
     "start": "concurrently -k -n next,realtime -c yellow,cyan \"next start\" \"node scripts/realtime-server.cjs\"",
     "lint": "eslint"

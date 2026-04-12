@@ -56,4 +56,5 @@ export async function createProject(formData: FormData) {
   });
 
   revalidatePath("/");
+  revalidatePath("/projects");
 }

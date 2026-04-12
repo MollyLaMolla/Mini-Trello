@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useDeferredValue, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { deleteTask, restoreArchivedTask } from "../actions";
-import { ArchiveIcon, CalendarIcon, ChatBubbleIcon, ChecklistIcon, CheckIcon, TagIcon, TrashIcon, UserCircleIcon } from "./icons";
+import { ArchiveIcon, CalendarIcon, ChatBubbleIcon, ChecklistIcon, CheckIcon, ChevronDownIcon, SearchIcon, TagIcon, TrashIcon, UserCircleIcon } from "./icons";
 import { PendingIconButton } from "./pending-icon-button";
 import { showToast } from "./toast-events";
 import type { BoardArchivedTask } from "./types";
@@ -15,6 +15,9 @@ type ArchivedTasksDialogProps = {
   projectSlug: string;
   archivedTasks: BoardArchivedTask[];
 };
+
+const FILTER_SELECT_WRAPPER_CLASSNAME = "relative h-10 min-w-[11rem]";
+const FILTER_SELECT_CLASSNAME = "h-10 w-full appearance-none rounded-full border border-zinc-700 bg-zinc-900/70 pl-3 pr-9 text-[10px] uppercase tracking-[0.16em] text-stone-300 outline-none transition hover:border-zinc-500 focus:border-amber-300";
 
 function formatMetaDate(value: string | Date) {
   const date = new Date(value);
@@ -31,6 +34,43 @@ function formatMetaDate(value: string | Date) {
 
 export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks }: ArchivedTasksDialogProps) {
   const overlayPressStartedRef = useRef(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [columnFilter, setColumnFilter] = useState("all");
+  const deferredSearchQuery = useDeferredValue(searchQuery.trim().toLowerCase());
+  const availableColumns = Array.from(new Set(archivedTasks.map((task) => task.column.name))).sort((left, right) => left.localeCompare(right));
+  const filteredArchivedTasks = archivedTasks.filter((task) => {
+    if (columnFilter !== "all" && task.column.name !== columnFilter) {
+      return false;
+    }
+
+    if (!deferredSearchQuery) {
+      return true;
+    }
+
+    const searchableText = [
+      task.title,
+      task.description ?? "",
+      task.column.name,
+      task.assignee?.name ?? "",
+      task.assignee?.email ?? "",
+      task.label ?? "",
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    return searchableText.includes(deferredSearchQuery);
+  });
+  const hasFilters = searchQuery.trim().length > 0 || columnFilter !== "all";
+
+  function handleClose() {
+    setSearchQuery("");
+    setColumnFilter("all");
+    onClose();
+  }
+
+  const handleDismiss = useEffectEvent(() => {
+    handleClose();
+  });
 
   useEffect(() => {
     if (!open) {
@@ -44,7 +84,7 @@ export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks 
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        onClose();
+        handleDismiss();
       }
     };
 
@@ -55,7 +95,7 @@ export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks 
       document.documentElement.style.overflow = previousDocumentOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) {
     return null;
@@ -70,7 +110,7 @@ export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks 
     overlayPressStartedRef.current = false;
 
     if (shouldClose) {
-      onClose();
+      handleClose();
     }
   }
 
@@ -105,7 +145,7 @@ export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks 
                     Archive
                   </span>
                   <span className="inline-flex h-7 items-center rounded-full border border-zinc-700 bg-zinc-900/75 px-3 text-[9px] uppercase tracking-[0.18em] text-stone-300">
-                    {archivedTasks.length} cards
+                    {filteredArchivedTasks.length}{hasFilters ? ` / ${archivedTasks.length}` : ""} cards
                   </span>
                 </div>
                 <h2 className="mt-3 text-xl font-semibold text-stone-100">Archived cards</h2>
@@ -116,7 +156,7 @@ export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks 
 
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 className="inline-flex h-10 shrink-0 items-center rounded-full border border-zinc-700 bg-zinc-900/85 px-4 text-[10px] font-medium uppercase tracking-[0.16em] text-stone-300 transition hover:border-zinc-500 hover:text-stone-100"
               >
                 Close
@@ -126,8 +166,52 @@ export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks 
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-4 lg:px-5 lg:pb-5">
             {archivedTasks.length > 0 ? (
+              <>
+                <div className="mb-4 flex flex-wrap items-center gap-2.5 rounded-3xl border border-zinc-800/80 bg-zinc-950/45 p-3">
+                  <label className="relative min-w-64 flex-1">
+                    <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-500" />
+                    <input
+                      value={searchQuery}
+                      onChange={(event) => setSearchQuery(event.target.value)}
+                      type="text"
+                      placeholder="Search archived title, notes, assignee or label"
+                      className="h-10 w-full rounded-full border border-zinc-700 bg-zinc-900/70 pl-9 pr-3 text-sm text-stone-100 outline-none transition placeholder:text-stone-500 focus:border-amber-300"
+                    />
+                  </label>
+
+                  <div className={FILTER_SELECT_WRAPPER_CLASSNAME}>
+                    <select
+                      value={columnFilter}
+                      onChange={(event) => setColumnFilter(event.target.value)}
+                      className={FILTER_SELECT_CLASSNAME}
+                    >
+                      <option value="all">All lanes</option>
+                      {availableColumns.map((columnName) => (
+                        <option key={columnName} value={columnName}>
+                          {columnName}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-stone-500" />
+                  </div>
+
+                  {hasFilters ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery("");
+                        setColumnFilter("all");
+                      }}
+                      className="inline-flex h-10 items-center rounded-full border border-zinc-700 bg-zinc-900/75 px-4 text-[10px] uppercase tracking-[0.16em] text-stone-300 transition hover:border-zinc-500 hover:text-stone-100"
+                    >
+                      Clear filters
+                    </button>
+                  ) : null}
+                </div>
+
+                {filteredArchivedTasks.length > 0 ? (
               <div className="space-y-3">
-                {archivedTasks.map((task) => {
+                {filteredArchivedTasks.map((task) => {
                   const taskLabel = getTaskLabelOption(task.label);
 
                   return (
@@ -196,6 +280,20 @@ export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks 
                   );
                 })}
               </div>
+                ) : (
+                  <div className="flex min-h-72 items-center justify-center rounded-[28px] border border-dashed border-zinc-700 bg-zinc-900/45 p-10 text-center">
+                    <div>
+                      <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900/82 text-stone-400">
+                        <SearchIcon className="h-5 w-5" />
+                      </div>
+                      <h3 className="mt-4 text-base font-semibold text-stone-100">No archived cards match these filters</h3>
+                      <p className="mt-2 max-w-md text-sm leading-6 text-stone-400">
+                        Try a different search term or switch the selected lane to reveal more archived cards.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </>
             ) : (
               <div className="flex h-full min-h-72 items-center justify-center rounded-[28px] border border-dashed border-zinc-700 bg-zinc-900/45 p-10 text-center">
                 <div>

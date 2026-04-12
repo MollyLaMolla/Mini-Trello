@@ -42,6 +42,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       totalTasks={totalTasks}
       columns={project.columns}
       members={boardMembers}
+      pendingInvites={project.invites}
       savedViews={project.savedViews}
       projectActivity={project.activityEntries}
       archivedTasks={project.tasks.map((task) => ({

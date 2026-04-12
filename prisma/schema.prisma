@@ -11,12 +11,13 @@ model User {
   id                 String              @id @default(auto()) @map("_id") @db.ObjectId
   name               String?
   email              String              @unique
-  emailVerified DateTime?
+  emailVerified      DateTime?
   image              String?
   accounts           Account[]
   sessions           Session[]
   projects           Project[]
   projectMemberships ProjectMembership[]
+  sentProjectInvites ProjectInvite[]      @relation("ProjectInviteSender")
   savedViews         SavedView[]
   assignedTasks      Task[]              @relation("TaskAssignee")
   taskComments       TaskComment[]
@@ -27,6 +28,13 @@ model User {
 enum ProjectMemberRole {
   owner
   member
+}
+
+enum ProjectInviteStatus {
+  pending
+  accepted
+  declined
+  canceled
 }
 
 model Account {
@@ -74,6 +82,7 @@ model Project {
   ownerId        String              @db.ObjectId
   owner          User                @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   memberships    ProjectMembership[]
+  invites        ProjectInvite[]
   savedViews     SavedView[]
   columns        Column[]
   tasks          Task[]
@@ -96,6 +105,23 @@ model ProjectMembership {
 
   @@unique([projectId, userId])
   @@index([userId])
+}
+
+model ProjectInvite {
+  id          String              @id @default(auto()) @map("_id") @db.ObjectId
+  projectId   String              @db.ObjectId
+  inviterId   String              @db.ObjectId
+  email       String
+  status      ProjectInviteStatus @default(pending)
+  respondedAt DateTime?
+  project     Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  inviter     User                @relation("ProjectInviteSender", fields: [inviterId], references: [id], onDelete: Cascade)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+
+  @@index([projectId, status, createdAt])
+  @@index([email, status, createdAt])
+  @@index([inviterId, createdAt])
 }
 
 model Column {

@@ -13,7 +13,10 @@ import { normalizeTaskLabel } from "@/lib/task-metadata";
 
 type SavedViewAssigneeFilter = "all" | "me" | "unassigned";
 type SavedViewDueDateFilter = "all" | "overdue" | "upcoming" | "no-date";
-const PROJECT_ACTIVITY_RETENTION_LIMIT = 100;
+const PROJECT_ACTIVITY_RETENTION_LIMIT = 18;
+const ACTIVE_TASK_FILTER = {
+  OR: [{ archivedAt: null }, { archivedAt: { isSet: false as const } }],
+};
 
 function getString(formData: FormData, key: string) {
   const value = formData.get(key);
@@ -183,6 +186,8 @@ async function requireOwnedProjectContext(projectSlug: string) {
 function revalidateProject(projectSlug: string) {
   revalidatePath(`/projects/${projectSlug}`);
   revalidatePath("/");
+  revalidatePath("/projects");
+  revalidatePath("/settings");
   void emitProjectRealtimeEvent({
     projectSlug,
     type: "board.updated",
@@ -190,7 +195,7 @@ function revalidateProject(projectSlug: string) {
   });
 }
 
-export async function addProjectMember(formData: FormData) {
+export async function inviteProjectMember(formData: FormData) {
   const projectSlug = getString(formData, "projectSlug");
   const email = getString(formData, "email").toLowerCase();
 
@@ -198,38 +203,90 @@ export async function addProjectMember(formData: FormData) {
     return;
   }
 
-  const { project } = await requireProjectOwnerContext(projectSlug);
-  const user = await db.user.findUnique({
-    where: { email },
+  const { currentUser, project } = await requireProjectOwnerContext(projectSlug);
+  const owner = await db.user.findUnique({
+    where: { id: project.ownerId },
     select: {
-      id: true,
       email: true,
     },
   });
 
-  if (!user || user.id === project.ownerId) {
+  if (!owner || owner.email.toLowerCase() === email) {
     return;
   }
 
-  const membership = await db.projectMembership.findFirst({
+  const user = await db.user.findUnique({
+    where: { email },
+    select: {
+      id: true,
+    },
+  });
+
+  if (user) {
+    const membership = await db.projectMembership.findFirst({
+      where: {
+        projectId: project.id,
+        userId: user.id,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    if (membership) {
+      return;
+    }
+  }
+
+  const pendingInvite = await db.projectInvite.findFirst({
     where: {
       projectId: project.id,
-      userId: user.id,
+      email,
+      status: "pending",
     },
     select: {
       id: true,
     },
   });
 
-  if (!membership) {
-    await db.projectMembership.create({
-      data: {
-        projectId: project.id,
-        userId: user.id,
-        role: "member",
-      },
-    });
+  if (pendingInvite) {
+    return;
   }
+
+  await db.projectInvite.create({
+    data: {
+      projectId: project.id,
+      inviterId: currentUser.id,
+      email,
+      status: "pending",
+    },
+  });
+
+  await touchProject(project.id);
+  revalidateProject(project.slug);
+}
+
+export async function cancelProjectInvite(formData: FormData) {
+  const projectSlug = getString(formData, "projectSlug");
+  const inviteId = getString(formData, "inviteId");
+
+  if (!projectSlug || !inviteId) {
+    return;
+  }
+
+  const { project } = await requireProjectOwnerContext(projectSlug);
+
+  await db.projectInvite.updateMany({
+    where: {
+      id: inviteId,
+      projectId: project.id,
+      status: "pending",
+    },
+    data: {
+      status: "canceled",
+      respondedAt: new Date(),
+    },
+  });
 
   await touchProject(project.id);
   revalidateProject(project.slug);
@@ -672,7 +729,7 @@ export async function createTask(formData: FormData) {
     where: {
       projectId: project.id,
       columnId,
-      OR: [{ archivedAt: null }, { archivedAt: { isSet: false } }],
+      ...ACTIVE_TASK_FILTER,
     },
     orderBy: { order: "desc" },
     select: { order: true },
@@ -1161,7 +1218,7 @@ export async function archiveTask(formData: FormData) {
     where: {
       id: taskId,
       projectId: project.id,
-      archivedAt: null,
+      ...ACTIVE_TASK_FILTER,
     },
     select: {
       id: true,
@@ -1264,6 +1321,7 @@ export async function moveTask(formData: FormData) {
     where: {
       id: taskId,
       projectId: project.id,
+      ...ACTIVE_TASK_FILTER,
     },
     select: {
       id: true,
@@ -1285,6 +1343,7 @@ export async function moveTask(formData: FormData) {
     where: {
       projectId: project.id,
       columnId: task.columnId,
+      ...ACTIVE_TASK_FILTER,
     },
     orderBy: { order: "asc" },
     select: {
@@ -1370,6 +1429,7 @@ export async function moveTaskAcrossColumns(formData: FormData) {
     where: {
       id: taskId,
       projectId: project.id,
+      ...ACTIVE_TASK_FILTER,
     },
     select: {
       id: true,
@@ -1398,6 +1458,7 @@ export async function moveTaskAcrossColumns(formData: FormData) {
     where: {
       projectId: project.id,
       columnId: targetColumn.id,
+      ...ACTIVE_TASK_FILTER,
     },
     orderBy: { order: "desc" },
     select: { order: true },
@@ -1446,6 +1507,7 @@ export async function moveTaskByDnD(input: MoveTaskByDnDInput) {
       where: {
         id: taskId,
         projectId: project.id,
+        ...ACTIVE_TASK_FILTER,
       },
       select: {
         id: true,
@@ -1475,6 +1537,7 @@ export async function moveTaskByDnD(input: MoveTaskByDnDInput) {
           id: { in: neighborIds },
           projectId: project.id,
           columnId: targetColumn.id,
+          ...ACTIVE_TASK_FILTER,
         },
         select: {
           id: true,
@@ -1514,6 +1577,7 @@ export async function moveTaskByDnD(input: MoveTaskByDnDInput) {
     where: {
       projectId: project.id,
       columnId: targetColumn.id,
+      ...ACTIVE_TASK_FILTER,
       NOT: {
         id: task.id,
       },

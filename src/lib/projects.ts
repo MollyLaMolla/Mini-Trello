@@ -36,6 +36,61 @@ export async function getOwnedProject(slug: string, ownerId: string) {
   });
 }
 
+export async function getAccessibleProjects(userId: string) {
+  return db.project.findMany({
+    where: {
+      OR: [{ ownerId: userId }, { memberships: { some: { userId } } }],
+    },
+    orderBy: { updatedAt: "desc" },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      ownerId: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+}
+
+export async function getPendingProjectInvites(email: string) {
+  return db.projectInvite.findMany({
+    where: {
+      email: email.trim().toLowerCase(),
+      status: "pending",
+    },
+    orderBy: [{ createdAt: "desc" }],
+    select: {
+      id: true,
+      email: true,
+      createdAt: true,
+      project: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          owner: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              image: true,
+            },
+          },
+        },
+      },
+      inviter: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          image: true,
+        },
+      },
+    },
+  });
+}
+
 export async function getOwnedProjectBoard(slug: string, ownerId: string) {
   return db.project.findFirst({
     where: {
@@ -69,6 +124,17 @@ export async function getOwnedProjectBoard(slug: string, ownerId: string) {
               image: true,
             },
           },
+        },
+      },
+      invites: {
+        where: {
+          status: "pending",
+        },
+        orderBy: [{ createdAt: "desc" }],
+        select: {
+          id: true,
+          email: true,
+          createdAt: true,
         },
       },
       savedViews: {

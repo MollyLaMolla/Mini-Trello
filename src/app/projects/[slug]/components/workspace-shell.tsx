@@ -15,7 +15,7 @@ import { ProjectMembersDialog } from "./project-members-dialog";
 import { SubmitButton } from "./submit-button";
 import { ToastViewport } from "./toast-viewport";
 import { showToast } from "./toast-events";
-import type { ActivityFilterValue, BoardArchivedTask, BoardColumn, BoardDensity, BoardMember, BoardProjectActivity, BoardSavedView, BoardTask } from "./types";
+import type { ActivityFilterValue, BoardArchivedTask, BoardColumn, BoardDensity, BoardMember, BoardProjectActivity, BoardProjectInvite, BoardSavedView, BoardTask } from "./types";
 import type { ProjectPresenceMember, ProjectPresenceState, ProjectRealtimeEvent } from "@/lib/realtime-events";
 import { taskLabelOptions } from "@/lib/task-metadata";
 
@@ -25,6 +25,7 @@ type WorkspaceShellProps = {
   totalTasks: number;
   columns: BoardColumn[];
   members: BoardMember[];
+  pendingInvites: BoardProjectInvite[];
   savedViews: BoardSavedView[];
   projectActivity: BoardProjectActivity[];
   archivedTasks: BoardArchivedTask[];
@@ -159,7 +160,7 @@ function taskMatchesFilters(
   return true;
 }
 
-export function WorkspaceShell({ projectSlug, projectName, totalTasks, columns, members, savedViews, projectActivity, archivedTasks, currentUser }: WorkspaceShellProps) {
+export function WorkspaceShell({ projectSlug, projectName, totalTasks, columns, members, pendingInvites, savedViews, projectActivity, archivedTasks, currentUser }: WorkspaceShellProps) {
   const router = useRouter();
   const [density, setDensity] = useState<BoardDensity>("compact");
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
@@ -309,7 +310,16 @@ export function WorkspaceShell({ projectSlug, projectName, totalTasks, columns, 
   }, [isPresencePanelOpen]);
 
   useEffect(() => {
-    const realtimeUrl = process.env.NEXT_PUBLIC_REALTIME_URL?.trim() || "http://localhost:3002";
+    const configuredRealtimeUrl = process.env.NEXT_PUBLIC_REALTIME_URL?.trim();
+    const realtimeUrl = configuredRealtimeUrl || (process.env.NODE_ENV === "development" ? "http://localhost:3002" : null);
+
+    if (!realtimeUrl) {
+      setIsRealtimeConnected(false);
+      setPresenceMembers([]);
+      setIsPresencePanelOpen(false);
+      return;
+    }
+
     const socket = io(realtimeUrl, {
       transports: ["websocket", "polling"],
       reconnection: true,
@@ -1349,6 +1359,7 @@ export function WorkspaceShell({ projectSlug, projectName, totalTasks, columns, 
           onClose={() => setIsMembersOpen(false)}
           projectSlug={projectSlug}
           members={members}
+          pendingInvites={pendingInvites}
           currentUserId={currentUser.id}
         />
       </div>

@@ -2,24 +2,32 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { addProjectMember, removeProjectMember } from "../actions";
+import { cancelProjectInvite, inviteProjectMember, removeProjectMember } from "../actions";
 import { LoaderIcon, PlusIcon, TrashIcon, UserCircleIcon } from "./icons";
 import { markLocalRealtimeMutation } from "./local-realtime-mutation";
 import { SubmitButton } from "./submit-button";
 import { showToast } from "./toast-events";
-import type { BoardMember } from "./types";
+import type { BoardMember, BoardProjectInvite } from "./types";
 
 type ProjectMembersDialogProps = {
   open: boolean;
   onClose: () => void;
   projectSlug: string;
   members: BoardMember[];
+  pendingInvites: BoardProjectInvite[];
   currentUserId: string;
 };
 
-export function ProjectMembersDialog({ open, onClose, projectSlug, members, currentUserId }: ProjectMembersDialogProps) {
+function formatInviteDate(value: string | Date) {
+  return new Intl.DateTimeFormat("en", {
+    dateStyle: "medium",
+  }).format(new Date(value));
+}
+
+export function ProjectMembersDialog({ open, onClose, projectSlug, members, pendingInvites, currentUserId }: ProjectMembersDialogProps) {
   const emailInputRef = useRef<HTMLInputElement | null>(null);
   const [pendingMemberId, setPendingMemberId] = useState<string | null>(null);
+  const [pendingInviteId, setPendingInviteId] = useState<string | null>(null);
   const canManageMembers = members.some((member) => member.id === currentUserId && member.role === "owner");
 
   useEffect(() => {
@@ -57,12 +65,12 @@ export function ProjectMembersDialog({ open, onClose, projectSlug, members, curr
     return null;
   }
 
-  async function handleAddMember(formData: FormData) {
+  async function handleInviteMember(formData: FormData) {
     try {
-      await addProjectMember(formData);
-      showToast({ title: "Member added", description: "The user can now access and work on this board.", variant: "success" });
+      await inviteProjectMember(formData);
+      showToast({ title: "Invite sent", description: "The collaborator can accept it from the settings page.", variant: "success" });
     } catch {
-      showToast({ title: "Member not added", description: "Something went wrong while adding the member.", variant: "error" });
+      showToast({ title: "Invite not sent", description: "Something went wrong while creating the invite.", variant: "error" });
     }
   }
 
@@ -80,6 +88,23 @@ export function ProjectMembersDialog({ open, onClose, projectSlug, members, curr
       showToast({ title: "Member not removed", description: "Something went wrong while removing the member.", variant: "error" });
     } finally {
       setPendingMemberId(null);
+    }
+  }
+
+  async function handleCancelInvite(inviteId: string) {
+    const formData = new FormData();
+    formData.set("projectSlug", projectSlug);
+    formData.set("inviteId", inviteId);
+
+    try {
+      markLocalRealtimeMutation();
+      setPendingInviteId(inviteId);
+      await cancelProjectInvite(formData);
+      showToast({ title: "Invite canceled", description: "The pending invite was withdrawn.", variant: "success" });
+    } catch {
+      showToast({ title: "Invite not canceled", description: "Something went wrong while canceling the invite.", variant: "error" });
+    } finally {
+      setPendingInviteId(null);
     }
   }
 
@@ -141,11 +166,43 @@ export function ProjectMembersDialog({ open, onClose, projectSlug, members, curr
                 </section>
 
                 {canManageMembers ? (
-                  <form action={handleAddMember} className="rounded-3xl border border-zinc-700 bg-zinc-800/50 p-4 space-y-4">
+                  <section className="rounded-3xl border border-zinc-700 bg-zinc-800/50 p-4">
+                    <div className="flex items-center gap-2">
+                      <PlusIcon className="h-4 w-4 text-sky-300" />
+                      <p className="text-sm font-semibold text-stone-100">Pending invites</p>
+                    </div>
+
+                    {pendingInvites.length > 0 ? (
+                      <div className="mt-3 space-y-2">
+                        {pendingInvites.map((invite) => (
+                          <div key={invite.id} className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-700 bg-zinc-900/70 px-3 py-3">
+                            <div className="min-w-0">
+                              <p className="truncate text-sm font-medium text-stone-100">{invite.email}</p>
+                              <p className="truncate text-xs text-stone-500">Invited {formatInviteDate(invite.createdAt)}</p>
+                            </div>
+                            <button
+                              type="button"
+                              disabled={pendingInviteId === invite.id}
+                              onClick={() => void handleCancelInvite(invite.id)}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-zinc-700 text-stone-500 transition hover:border-red-500/35 hover:text-red-200"
+                            >
+                              {pendingInviteId === invite.id ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : <TrashIcon className="h-3.5 w-3.5" />}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm leading-6 text-stone-400">No pending invites. New invitations will appear here until they are accepted or canceled.</p>
+                    )}
+                  </section>
+                ) : null}
+
+                {canManageMembers ? (
+                  <form action={handleInviteMember} className="rounded-3xl border border-zinc-700 bg-zinc-800/50 p-4 space-y-4">
                     <input type="hidden" name="projectSlug" value={projectSlug} />
                     <div>
-                      <p className="text-sm font-semibold text-stone-100">Add existing user</p>
-                      <p className="mt-1 text-sm text-stone-400">Use the email of a user who has already signed in at least once.</p>
+                      <p className="text-sm font-semibold text-stone-100">Invite collaborator</p>
+                      <p className="mt-1 text-sm text-stone-400">Send an email-based invite. Existing users can accept it from their settings page.</p>
                     </div>
                     <label className="block space-y-2">
                       <span className="text-[9px] uppercase tracking-[0.2em] text-stone-500">Email</span>
@@ -159,8 +216,8 @@ export function ProjectMembersDialog({ open, onClose, projectSlug, members, curr
                       />
                     </label>
                     <SubmitButton
-                      idleLabel="Add member"
-                      pendingLabel="Adding..."
+                      idleLabel="Send invite"
+                      pendingLabel="Sending..."
                       className="h-10 rounded-full bg-zinc-100 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-950 transition hover:bg-white disabled:opacity-70"
                     >
                       <PlusIcon className="h-4 w-4" />
@@ -173,7 +230,7 @@ export function ProjectMembersDialog({ open, onClose, projectSlug, members, curr
                 <div className="rounded-3xl border border-zinc-700 bg-zinc-800/50 p-4 text-sm text-stone-400">
                   <p className="text-[9px] uppercase tracking-[0.2em] text-stone-500">Access</p>
                   <p className="mt-3 leading-6">
-                    Members can open the board, update cards and be selected as assignees. Only the owner can add or remove collaborators.
+                    Members can open the board, update cards and be selected as assignees. Only the owner can send invites, cancel pending invites or remove collaborators.
                   </p>
                 </div>
               </aside>

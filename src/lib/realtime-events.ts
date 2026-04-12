@@ -24,15 +24,25 @@ function getRealtimeServerUrl() {
     return configuredUrl.replace(/\/$/, "");
   }
 
+  if (process.env.NODE_ENV === "production") {
+    return null;
+  }
+
   const port = process.env.REALTIME_PORT?.trim() || "3002";
   return `http://127.0.0.1:${port}`;
 }
 
 export async function emitProjectRealtimeEvent(event: ProjectRealtimeEvent) {
+  const realtimeServerUrl = getRealtimeServerUrl();
+
+  if (!realtimeServerUrl) {
+    return;
+  }
+
   const internalSecret = process.env.REALTIME_INTERNAL_SECRET || process.env.AUTH_SECRET || "mini-trello-dev-secret";
 
   try {
-    const response = await fetch(`${getRealtimeServerUrl()}/emit`, {
+    const response = await fetch(`${realtimeServerUrl}/emit`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

@@ -11,7 +11,7 @@ for (const envFileName of [".env", ".env.local"]) {
   }
 }
 
-const realtimePort = Number(process.env.REALTIME_PORT || 3002);
+const realtimePort = Number(process.env.PORT || process.env.REALTIME_PORT || 3002);
 const internalSecret = process.env.REALTIME_INTERNAL_SECRET || process.env.AUTH_SECRET || "mini-trello-dev-secret";
 const projectPresence = new Map();
 

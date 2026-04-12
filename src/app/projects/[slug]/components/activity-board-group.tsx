@@ -1,4 +1,5 @@
 import type { BoardProjectActivity } from "./types";
+import { LocalizedDateText } from "./localized-date-text";
 
 export type CondensedBoardActivityGroup = {
   id: string;
@@ -13,21 +14,6 @@ type ActivityBoardGroupProps = {
   groups: CondensedBoardActivityGroup[];
   onLocateTask: (entry: BoardProjectActivity) => void;
 };
-
-function formatActivityTimestamp(value: string | Date) {
-  const date = value instanceof Date ? value : new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "Unknown time";
-  }
-
-  return new Intl.DateTimeFormat("en", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
-}
 
 function getActivityCategory(type: string) {
   if (type.startsWith("comment.")) {
@@ -166,7 +152,7 @@ export function ActivityBoardGroup({ label, groups, onLocateTask }: ActivityBoar
                   <div className="shrink-0 text-right">
                     <p className="text-[9px] uppercase tracking-[0.2em] text-stone-500">Latest</p>
                     <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.14em] text-stone-300">
-                      {formatActivityTimestamp(entryGroup.createdAt)}
+                      <LocalizedDateText value={entryGroup.createdAt} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} fallback="Unknown time" />
                     </p>
                   </div>
                 </div>
@@ -192,7 +178,7 @@ export function ActivityBoardGroup({ label, groups, onLocateTask }: ActivityBoar
                                 </span>
                               </div>
                               <span className="shrink-0 text-[10px] uppercase tracking-[0.16em] text-stone-500">
-                                {formatActivityTimestamp(entry.createdAt)}
+                                <LocalizedDateText value={entry.createdAt} options={{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }} fallback="Unknown time" />
                               </span>
                             </div>
                             <p className="mt-2 min-w-0 text-sm leading-6 text-stone-300">{getActivitySummary(entry)}</p>

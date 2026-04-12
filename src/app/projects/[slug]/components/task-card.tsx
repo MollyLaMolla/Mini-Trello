@@ -5,6 +5,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { useSortable } from "@dnd-kit/sortable";
 
 import { CalendarIcon, ChatBubbleIcon, ChecklistIcon, DragIcon, TagIcon, UserCircleIcon } from "./icons";
+import { LocalizedDateText } from "./localized-date-text";
 import { TaskDetailsDialog } from "./task-details-dialog";
 import type { BoardDensity, BoardMember, BoardTask } from "./types";
 import { getTaskLabelOption } from "@/lib/task-metadata";
@@ -74,9 +75,6 @@ export function TaskCard({
   const dueDate = task.dueDate ? new Date(task.dueDate) : null;
   const hasValidDueDate = Boolean(dueDate && !Number.isNaN(dueDate.getTime()));
   const checklistCompletedCount = task.checklistItems.filter((item) => item.completed).length;
-  const formattedDueDate = dueDate && hasValidDueDate
-    ? new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(dueDate)
-    : null;
 
   useEffect(() => {
     if (typeof window === "undefined") {
@@ -202,10 +200,10 @@ export function TaskCard({
                         <span>{taskLabel.label}</span>
                       </span>
                     ) : null}
-                    {formattedDueDate ? (
+                    {hasValidDueDate && dueDate ? (
                       <span className="inline-flex h-6 items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/75 px-2 text-stone-300">
                         <CalendarIcon className="h-3 w-3" />
-                        <span>{formattedDueDate}</span>
+                        <LocalizedDateText value={dueDate} options={{ month: "short", day: "numeric" }} />
                       </span>
                     ) : null}
                     {task.assignee ? (

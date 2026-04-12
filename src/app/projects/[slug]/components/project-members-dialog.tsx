@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { cancelProjectInvite, inviteProjectMember, removeProjectMember } from "../actions";
 import { LoaderIcon, PlusIcon, TrashIcon, UserCircleIcon } from "./icons";
+import { LocalizedDateText } from "./localized-date-text";
 import { markLocalRealtimeMutation } from "./local-realtime-mutation";
 import { SubmitButton } from "./submit-button";
 import { showToast } from "./toast-events";
@@ -17,12 +18,6 @@ type ProjectMembersDialogProps = {
   pendingInvites: BoardProjectInvite[];
   currentUserId: string;
 };
-
-function formatInviteDate(value: string | Date) {
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-  }).format(new Date(value));
-}
 
 export function ProjectMembersDialog({ open, onClose, projectSlug, members, pendingInvites, currentUserId }: ProjectMembersDialogProps) {
   const emailInputRef = useRef<HTMLInputElement | null>(null);
@@ -178,7 +173,9 @@ export function ProjectMembersDialog({ open, onClose, projectSlug, members, pend
                           <div key={invite.id} className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-700 bg-zinc-900/70 px-3 py-3">
                             <div className="min-w-0">
                               <p className="truncate text-sm font-medium text-stone-100">{invite.email}</p>
-                              <p className="truncate text-xs text-stone-500">Invited {formatInviteDate(invite.createdAt)}</p>
+                              <p className="truncate text-xs text-stone-500">
+                                Invited <LocalizedDateText value={invite.createdAt} options={{ dateStyle: "medium" }} />
+                              </p>
                             </div>
                             <button
                               type="button"

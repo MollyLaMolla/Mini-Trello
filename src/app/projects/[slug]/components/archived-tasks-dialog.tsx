@@ -4,6 +4,7 @@ import { useDeferredValue, useEffect, useEffectEvent, useRef, useState } from "r
 
 import { deleteTask, restoreArchivedTask } from "../actions";
 import { ArchiveIcon, CalendarIcon, ChatBubbleIcon, ChecklistIcon, CheckIcon, ChevronDownIcon, SearchIcon, TagIcon, TrashIcon, UserCircleIcon } from "./icons";
+import { LocalizedDateText } from "./localized-date-text";
 import { PendingIconButton } from "./pending-icon-button";
 import { showToast } from "./toast-events";
 import type { BoardArchivedTask } from "./types";
@@ -18,19 +19,6 @@ type ArchivedTasksDialogProps = {
 
 const FILTER_SELECT_WRAPPER_CLASSNAME = "relative h-10 min-w-[11rem]";
 const FILTER_SELECT_CLASSNAME = "h-10 w-full appearance-none rounded-full border border-zinc-700 bg-zinc-900/70 pl-3 pr-9 text-[10px] uppercase tracking-[0.16em] text-stone-300 outline-none transition hover:border-zinc-500 focus:border-amber-300";
-
-function formatMetaDate(value: string | Date) {
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "Unknown";
-  }
-
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
 
 export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks }: ArchivedTasksDialogProps) {
   const overlayPressStartedRef = useRef(false);
@@ -223,7 +211,7 @@ export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks 
                               {task.column.name}
                             </span>
                             <span className="inline-flex h-7 items-center rounded-full border border-zinc-700 bg-zinc-950/80 px-3 text-[9px] uppercase tracking-[0.18em] text-stone-500">
-                              Archived {formatMetaDate(task.archivedAt)}
+                              Archived <LocalizedDateText value={task.archivedAt} options={{ dateStyle: "medium", timeStyle: "short" }} fallback="Unknown" />
                             </span>
                             {taskLabel ? (
                               <span className={`inline-flex h-7 items-center gap-1 rounded-full border px-3 text-[9px] uppercase tracking-[0.16em] ${taskLabel.badgeClassName}`}>
@@ -253,7 +241,7 @@ export function ArchivedTasksDialog({ open, onClose, projectSlug, archivedTasks 
                             </span>
                             <span className="inline-flex h-8 items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-950/82 px-3">
                               <CalendarIcon className="h-3.5 w-3.5" />
-                              <span>{task.dueDate ? formatMetaDate(task.dueDate) : "No due date"}</span>
+                              <span>{task.dueDate ? <LocalizedDateText value={task.dueDate} options={{ dateStyle: "medium", timeStyle: "short" }} fallback="Unknown" /> : "No due date"}</span>
                             </span>
                           </div>
                         </div>
